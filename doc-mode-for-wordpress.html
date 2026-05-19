@@ -1,0 +1,804 @@
+<!-- Ari Xport Flow - Doc Mode for WordPress © 2026 Murat Arici - v0.1.0-code-preview -->
+<style>
+    /* Toolbar Layout & Container */
+    .arixpf-root #arixpf-toolbar {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+        background: #1a1a1a; color: #fff; padding: 10px 20px;
+        border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        z-index: 999999; transition: all 0.3s ease;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        display: flex; align-items: center; gap: 20px;
+    }
+
+
+    .arixpf-root .arixpf-toolbar-inner { display: flex; align-items: center; gap: 15px; }
+
+
+    /* Integrierte UI-Indikatoren (Links & Rechts in der Toolbar) */
+    .arixpf-root .arixpf-toolbar-badge {
+        display: none;
+        font-size: 11px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        align-items: center;
+    }
+    .arixpf-root .arixpf-doc-mode-badge { color: #93c5fd; }
+    .arixpf-root .arixpf-page-indicator-badge { color: #9ca3af; min-width: 75px; justify-content: flex-end; }
+
+
+    /* Wenn Doc Mode aktiv ist, Indikatoren in der Toolbar einblenden */
+    body.arixpf-doc-mode-active .arixpf-root .arixpf-toolbar-badge { display: flex; }
+
+
+    /* Buttons mit ARIA Support */
+    .arixpf-root #arixpf-toolbar button {
+        background: none; border: none; color: #fff; cursor: pointer;
+        font-size: 16px; padding: 8px 12px; border-radius: 20px;
+        transition: background 0.2s; display: flex; align-items: center; gap: 8px; outline: none;
+    }
+
+
+    .arixpf-root #arixpf-toolbar button:hover { background: rgba(255,255,255,0.1); }
+    .arixpf-root #arixpf-toolbar button.active { background: #2563eb; }
+    .arixpf-root #arixpf-toolbar button[aria-pressed="true"] { background: #2563eb; }
+
+
+    .arixpf-root .arixpf-zoom-controls { display: flex; align-items: center; background: rgba(255,255,255,0.05); border-radius: 20px; padding: 2px; }
+    .arixpf-root #arixpf-zoom-level { font-size: 13px; min-width: 45px; text-align: center; }
+
+
+    @media (max-width: 640px) {
+        .arixpf-root #arixpf-toolbar { bottom: 10px; padding: 8px 12px; width: 95%; justify-content: space-between; gap: 10px; }
+        .arixpf-root .arixpf-toolbar-inner { gap: 8px; }
+        .arixpf-root .arixpf-label { display: none; }
+        .arixpf-root .arixpf-toolbar-badge { font-size: 10px; min-width: auto; }
+    }
+
+
+    /* Doc-Mode Basis-Klassen */
+    body.arixpf-doc-mode-active {
+        background: #e5e7eb !important;
+        overflow-x: hidden;
+    }
+   
+    /* Blendet typische WP-Theme Elemente aus (Header, Footer, Sidebars) */
+    body.arixpf-doc-mode-active .site-header,
+    body.arixpf-doc-mode-active .site-footer,
+    body.arixpf-doc-mode-active .sidebar,
+    body.arixpf-doc-mode-active #secondary,
+    body.arixpf-doc-mode-active .widget-area,
+    body.arixpf-doc-mode-active header,
+    body.arixpf-doc-mode-active footer {
+        display: none !important;
+    }
+
+
+    /* Performance Optimierung für Zoom-Container */
+    .arixpf-zoom-target {
+        transition: transform 0.1s ease-out;
+        will-change: transform;
+        transform-origin: top center;
+    }
+
+
+    body.arixpf-doc-mode-active .arixpf-zoom-target {
+        max-width: 900px !important; width: 100%; margin: 2rem auto !important; padding: 60px !important;
+        background: #fff !important; box-shadow: 0 10px 40px rgba(0,0,0,0.15) !important; border: 1px solid #d1d5db;
+        border-radius: 8px;
+    }
+
+
+    /* Automatisches Inhaltsverzeichnis */
+    #arixpf-toc { display: none; }
+    body.arixpf-doc-mode-active #arixpf-toc { display: block !important; }
+
+
+    /* Layout Presets (Academic Theme) */
+    body.arixpf-theme-academic .arixpf-zoom-target {
+        font-family: "Georgia", "Merriweather", serif !important;
+    }
+    body.arixpf-theme-academic .arixpf-zoom-target p {
+        text-align: justify !important;
+        line-height: 1.9 !important;
+        hyphens: auto;
+    }
+    body.arixpf-theme-academic .arixpf-zoom-target h1,
+    body.arixpf-theme-academic .arixpf-zoom-target h2,
+    body.arixpf-theme-academic .arixpf-zoom-target h3,
+    body.arixpf-theme-academic .arixpf-zoom-target h4 {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        border-bottom: none;
+        color: #111827;
+    }
+
+
+    /* Nummerierung für Überschriften */
+    .arixpf-heading-number {
+        display: inline-block;
+        margin-right: 8px;
+        font-weight: inherit;
+    }
+
+
+    /* FLOW INTEGRITY (DRUCK OPTIMIERUNG) */
+    @media print {
+        @page { size: A4; margin: 20mm; }
+
+
+        body::after {
+            content: "Gedruckt mit AriXport Flow - Document Mode for WordPress | Seite " counter(page);
+            position: fixed; bottom: 10mm; right: 0; font-size: 10px; color: #9ca3af; font-family: sans-serif;
+        }
+
+
+        .arixpf-root { display: none !important; }
+       
+        .site-header, .site-footer, .sidebar, header, footer { display: none !important; }
+        #arixpf-toc { display: block !important; }
+       
+        /* Robustere Content-Selektion und Garantie der Sichtbarkeit */
+        body, .arixpf-zoom-target, #arixpf-content-root, #post-content, .entry-content, article {
+            background: white !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            max-width: none !important;
+            margin: 0 !important;
+            transform: none !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            position: relative !important;
+            width: 100% !important;
+        }
+
+
+        pre, table, img, svg, figure, blockquote, code, canvas, iframe, .arixpf-protect {
+            page-break-inside: avoid !important; break-inside: avoid !important;
+        }
+       
+        .arixpf-zoom-target h1, .arixpf-zoom-target h2, .arixpf-zoom-target h3, .arixpf-zoom-target h4 {
+            page-break-before: auto !important; break-before: auto !important;
+        }
+
+
+        h1, h2, h3, h4 { page-break-after: avoid !important; break-after: avoid !important; }
+        h1 + *, h2 + *, h3 + *, h4 + * { page-break-before: avoid !important; break-before: avoid !important; }
+
+
+        img, svg, figure, canvas { max-width: 100% !important; height: auto !important; }
+    }
+</style>
+
+
+<!-- 2. EXPORT FLOW: JavaScript v0.1.0-code-preview -->
+<script>
+(function() {
+    'use strict';
+
+
+    if (window.arixpfInitialized) return;
+    window.arixpfInitialized = true;
+
+
+    class ArixpfFlow {
+        constructor() {
+            const savedDocMode = localStorage.getItem('arixpf-docmode-active') === 'true';
+            const savedZoom = parseInt(localStorage.getItem('arixpf-zoom-level')) || 100;
+            const savedTheme = localStorage.getItem('arixpf-theme') || 'standard';
+
+
+            this.state = {
+                docModeActive: savedDocMode,
+                zoomLevel: savedZoom,
+                theme: savedTheme
+            };
+           
+            this.zoomTimer = null;
+            this.tocTimer = null;
+            this.scrollTimer = null;
+            this.contentArea = null;
+            this.lastHeadingSignature = '';
+            this.lastTableCount = 0;
+            this.lastFigureCount = 0;
+           
+            this.mediaRefs = { tables: [], figures: [] };
+
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', () => this.init());
+            } else {
+                this.init();
+            }
+        }
+
+
+        init() {
+            this.contentArea = this.findContentArea();
+            if (!this.contentArea) {
+                console.warn('AriXport: Kein Content-Bereich gefunden – Feature deaktiviert');
+                return;
+            }
+           
+            this.contentArea.classList.add('arixpf-zoom-target');
+
+
+            this.generateCaptions();
+            this.generateTOC();      
+           
+            this.renderToolbar();
+            this.bindEvents();
+            this.bindShortcuts();
+            this.setupObserver();
+            this.setupScrollListener();
+
+
+            if (this.state.docModeActive) {
+                document.body.classList.add('arixpf-doc-mode-active');
+                this.updateButtonState('arixpf-btn-docmode', true);
+                this.updatePageIndicator();
+            }
+           
+            if (this.state.theme === 'academic') {
+                document.body.classList.add('arixpf-theme-academic');
+                this.updateButtonState('arixpf-btn-theme', true);
+            }
+
+
+            this.updateZoomDisplay();
+        }
+
+
+        findContentArea() {
+            let area = document.getElementById('arixpf-content-root');
+            if (area) return area;
+           
+            area = document.querySelector('.entry-content');
+            if (area) return area;
+           
+            area = document.querySelector('article');
+            if (area) return area;
+           
+            area = document.querySelector('main');
+            if (area) return area;
+           
+            console.warn('AriXport: Kein spezifischer Content-Bereich gefunden – verwende body als Fallback');
+            return document.body;
+        }
+
+
+        setupScrollListener() {
+            window.addEventListener('scroll', () => {
+                if (!this.state.docModeActive) return;
+                if (this.scrollTimer) window.cancelAnimationFrame(this.scrollTimer);
+                this.scrollTimer = window.requestAnimationFrame(() => this.updatePageIndicator());
+            }, { passive: true });
+           
+            window.addEventListener('resize', () => {
+                if (this.state.docModeActive) this.updatePageIndicator();
+            }, { passive: true });
+        }
+
+
+        updatePageIndicator() {
+            const indicator = document.getElementById('arixpf-page-indicator');
+            if (!indicator) return;
+
+
+            const viewportHeight = window.innerHeight;
+            const docHeight = document.documentElement.scrollHeight;
+            const totalPages = Math.max(1, Math.ceil(docHeight / viewportHeight));
+            const scrollPos = window.scrollY + viewportHeight;
+            let currentPage = Math.ceil(scrollPos / viewportHeight);
+            currentPage = Math.min(currentPage, totalPages);
+           
+            indicator.innerText = `Seite ${currentPage} / ${totalPages}`;
+        }
+
+
+        bindShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                if(e.ctrlKey || e.metaKey || e.altKey) return;
+
+
+                switch(e.key){
+                    case 'd': this.toggleDocMode(); break;
+                    case 't': this.toggleTheme(); break;
+                    case '+': this.changeZoom(10); break;
+                    case '-': this.changeZoom(-10); break;
+                    case 'f': this.toggleFullscreen(); break;
+                    case 'p': this.triggerPrint(); break;
+                }
+            });
+        }
+
+
+        setupObserver() {
+            if (!this.contentArea) return;
+
+
+            const observer = new MutationObserver((mutations) => {
+                let hasRelevantChanges = false;
+               
+                for (const mutation of mutations) {
+                    if (mutation.type === 'childList') {
+                        const addedNodes = Array.from(mutation.addedNodes);
+                        for (const node of addedNodes) {
+                            if (node.nodeType === Node.ELEMENT_NODE) {
+                                // Korrigierte Bedingung: Prüft spezifisch auf relevante Elemente
+                                if (
+                                    (node.matches && node.matches('h2, h3, h4, table, figure, .arixpf-protect')) ||
+                                    (node.querySelector && node.querySelector('h2, h3, h4, table, figure, .arixpf-protect'))
+                                ) {
+                                    hasRelevantChanges = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (hasRelevantChanges) break;
+                    } else if (mutation.type === 'characterData' && mutation.target.parentElement) {
+                        // Text-Änderungen in Überschriften erkennen
+                        const parent = mutation.target.parentElement;
+                        if (parent.matches && parent.matches('h2, h3, h4')) {
+                            hasRelevantChanges = true;
+                            break;
+                        }
+                    }
+                }
+
+
+                if (hasRelevantChanges) {
+                    clearTimeout(this.tocTimer);
+                    this.tocTimer = setTimeout(() => {
+                        this.generateCaptions();
+                        this.generateTOC();
+                    }, 300);
+                }
+            });
+
+
+            observer.observe(this.contentArea, {
+                childList: true,
+                subtree: true,
+                characterData: true
+            });
+        }
+
+
+        generateCaptions() {
+            if (!this.contentArea) return;
+            this.mediaRefs.tables = [];
+            this.mediaRefs.figures = [];
+
+
+            const tables = this.contentArea.querySelectorAll('table');
+            tables.forEach((table, index) => {
+                const tableId = `arixpf-table-${index + 1}`;
+                table.id = tableId;
+
+
+                const existingCaption = table.querySelector('caption');
+                const tableTitle = existingCaption ? existingCaption.innerText : `Tabelle ${index + 1}: Automatisch generierte Referenz`;
+
+
+                this.mediaRefs.tables.push({ id: tableId, title: tableTitle });
+
+
+                if (!existingCaption) {
+                    const caption = document.createElement('caption');
+                    caption.className = 'arixpf-caption';
+                    caption.style.cssText = 'caption-side: top; text-align: left; font-size: 0.85em; font-weight: bold; color: #6b7280; margin-bottom: 0.5rem; letter-spacing: 0.5px;';
+                    caption.innerText = tableTitle;
+                    table.insertBefore(caption, table.firstChild);
+                } else {
+                    existingCaption.classList.add('arixpf-caption');
+                }
+            });
+
+
+            const figures = this.contentArea.querySelectorAll('.arixpf-protect, figure');
+            figures.forEach((fig, index) => {
+                const figId = `arixpf-figure-${index + 1}`;
+                fig.id = figId;
+
+
+                const existingFigCaption = fig.querySelector('figcaption, .arixpf-figcaption');
+                const figTitle = existingFigCaption ? existingFigCaption.innerText : `Abbildung ${index + 1}: Systemdarstellung`;
+
+
+                this.mediaRefs.figures.push({ id: figId, title: figTitle });
+
+
+                if (!existingFigCaption) {
+                    const caption = document.createElement('div');
+                    caption.className = 'arixpf-figcaption';
+                    caption.style.cssText = 'text-align: center; font-size: 0.85em; font-weight: bold; color: #6b7280; margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid #e5e7eb;';
+                    caption.innerText = figTitle;
+                    fig.appendChild(caption);
+                } else {
+                    existingFigCaption.classList.add('arixpf-figcaption');
+                }
+            });
+        }
+
+
+        generateTOC() {
+            if (!this.contentArea) return;
+
+
+            const currentHeadings = Array.from(this.contentArea.querySelectorAll('h2, h3, h4'));
+            const currentTables = this.contentArea.querySelectorAll('table').length;
+            const currentFigures = this.contentArea.querySelectorAll('.arixpf-protect, figure').length;
+            
+            // Verbesserter Cache mit Text-Signatur
+            const headingSignature = currentHeadings.map(h => h.textContent.trim()).join('|');
+           
+            if (
+                headingSignature === this.lastHeadingSignature &&
+                currentTables === this.lastTableCount &&
+                currentFigures === this.lastFigureCount &&
+                document.getElementById('arixpf-toc')
+            ) {
+                return;
+            }
+           
+            this.lastHeadingSignature = headingSignature;
+            this.lastTableCount = currentTables;
+            this.lastFigureCount = currentFigures;
+
+
+            const existingTOC = document.getElementById('arixpf-toc');
+            if (existingTOC) existingTOC.remove();
+
+
+            if (currentHeadings.length === 0 && this.mediaRefs.tables.length === 0 && this.mediaRefs.figures.length === 0) return;
+
+
+            const tocContainer = document.createElement('div');
+            tocContainer.id = 'arixpf-toc';
+            tocContainer.setAttribute('role', 'navigation');
+            tocContainer.setAttribute('aria-label', 'Inhaltsverzeichnis');
+            tocContainer.style.cssText = 'background: #f8fafc; padding: 25px; border-radius: 8px; margin: 2rem 0; border-left: 4px solid #2563eb; font-size: 0.95em; clear: both;';
+           
+            if (currentHeadings.length > 0) {
+                const tocTitle = document.createElement('div');
+                tocTitle.innerText = 'Inhaltsverzeichnis';
+                tocTitle.setAttribute('role', 'heading');
+                tocTitle.setAttribute('aria-level', '2');
+                tocTitle.style.cssText = 'font-weight: bold; margin-bottom: 12px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px;';
+                tocContainer.appendChild(tocTitle);
+
+
+                const ul = document.createElement('ul');
+                ul.style.cssText = 'list-style: none; padding: 0; margin: 0 0 20px 0;';
+
+
+                let counterH2 = 0;
+                let counterH3 = 0;
+                let counterH4 = 0;
+
+
+                currentHeadings.forEach((heading, index) => {
+                    if (!heading.id) heading.id = 'arixpf-heading-' + index;
+                   
+                    let numPrefix = '';
+                    const tagName = heading.tagName.toLowerCase();
+
+
+                    if (tagName === 'h2') {
+                        counterH2++;
+                        counterH3 = 0;
+                        counterH4 = 0;
+                        numPrefix = `${counterH2}. `;
+                    } else if (tagName === 'h3') {
+                        counterH3++;
+                        counterH4 = 0;
+                        numPrefix = `${counterH2}.${counterH3} `;
+                    } else if (tagName === 'h4') {
+                        counterH4++;
+                        numPrefix = `${counterH2}.${counterH3}.${counterH4} `;
+                    }
+
+
+                    let numberSpan = heading.querySelector('.arixpf-heading-number');
+
+                    if (!numberSpan) {
+                        const originalText = heading.innerHTML;
+                        heading.innerHTML = `<span class="arixpf-heading-number"></span>${originalText}`;
+                        numberSpan = heading.querySelector('.arixpf-heading-number');
+                    }
+
+                        numberSpan.innerText = numPrefix;
+
+
+                    const li = document.createElement('li');
+                   
+                    if (tagName === 'h3') {
+                        li.style.marginLeft = '20px';
+                    } else if (tagName === 'h4') {
+                        li.style.marginLeft = '40px';
+                        li.style.fontSize = '0.9em';
+                    }
+                    li.style.marginBottom = '8px';
+                   
+                    const a = document.createElement('a');
+                    a.href = '#' + heading.id;
+                    const headingNumberSpan = heading.querySelector('.arixpf-heading-number');
+                    let headingText = heading.innerText;
+                    if (headingNumberSpan) {
+                        headingText = heading.innerText.substring(headingNumberSpan.innerText.length);
+                    }
+                    a.innerText = numPrefix + headingText.trim();
+                   
+                    if (tagName === 'h4') {
+                        a.style.cssText = 'color: #6b7280; text-decoration: none; transition: color 0.2s;';
+                        a.addEventListener('mouseenter', () => a.style.color = '#374151');
+                        a.addEventListener('mouseleave', () => a.style.color = '#6b7280');
+                    } else {
+                        a.style.cssText = 'color: #2563eb; text-decoration: none; transition: color 0.2s;';
+                        a.addEventListener('mouseenter', () => a.style.color = '#1d4ed8');
+                        a.addEventListener('mouseleave', () => a.style.color = '#2563eb');
+                    }
+                   
+                    a.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const y = heading.getBoundingClientRect().top + window.scrollY - 80;
+                        window.scrollTo({ top: y, behavior: 'smooth' });
+                        history.pushState(null, null, '#' + heading.id);
+                    });
+
+
+                    li.appendChild(a);
+                    ul.appendChild(li);
+                });
+                tocContainer.appendChild(ul);
+            }
+
+
+            if (this.mediaRefs.tables.length > 0) {
+                const tableTitle = document.createElement('div');
+                tableTitle.innerText = 'Tabellenverzeichnis';
+                tableTitle.setAttribute('role', 'heading');
+                tableTitle.setAttribute('aria-level', '3');
+                tableTitle.style.cssText = 'font-weight: bold; margin-bottom: 8px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; margin-top: 15px; font-size: 0.85em;';
+                tocContainer.appendChild(tableTitle);
+               
+                const ulTables = document.createElement('ul');
+                ulTables.style.cssText = 'list-style: none; padding: 0; margin: 0 0 15px 0;';
+               
+                this.mediaRefs.tables.forEach(tableRef => {
+                    const li = document.createElement('li');
+                    li.style.marginBottom = '6px';
+                    
+                    const a = document.createElement('a');
+                    a.href = `#${tableRef.id}`;
+                    a.innerText = tableRef.title;
+                    a.style.cssText = 'color: #4b5563; text-decoration: none; border-bottom: 1px dashed #cbd5e1;';
+                    li.appendChild(a);
+                    ulTables.appendChild(li);
+                });
+                tocContainer.appendChild(ulTables);
+            }
+
+
+            if (this.mediaRefs.figures.length > 0) {
+                const figTitle = document.createElement('div');
+                figTitle.innerText = 'Abbildungsverzeichnis';
+                figTitle.setAttribute('role', 'heading');
+                figTitle.setAttribute('aria-level', '3');
+                figTitle.style.cssText = 'font-weight: bold; margin-bottom: 8px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; margin-top: 15px; font-size: 0.85em;';
+                tocContainer.appendChild(figTitle);
+               
+                const ulFigures = document.createElement('ul');
+                ulFigures.style.cssText = 'list-style: none; padding: 0; margin: 0;';
+               
+                this.mediaRefs.figures.forEach(figRef => {
+                    const li = document.createElement('li');
+                    li.style.marginBottom = '6px';
+                    
+                    const a = document.createElement('a');
+                    a.href = `#${figRef.id}`;
+                    a.innerText = figRef.title;
+                    a.style.cssText = 'color: #4b5563; text-decoration: none; border-bottom: 1px dashed #cbd5e1;';
+                    li.appendChild(a);
+                    ulFigures.appendChild(li);
+                });
+                tocContainer.appendChild(ulFigures);
+            }
+           
+            const firstP = this.contentArea.querySelector('p');
+            if (firstP && firstP.nextSibling) {
+                this.contentArea.insertBefore(tocContainer, firstP.nextSibling);
+            } else {
+                this.contentArea.insertBefore(tocContainer, this.contentArea.firstChild);
+            }
+           
+            tocContainer.querySelectorAll('a[href^="#arixpf-table-"], a[href^="#arixpf-figure-"]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    const targetElement = document.getElementById(targetId);
+                    if(targetElement) {
+                        const y = targetElement.getBoundingClientRect().top + window.scrollY - 80;
+                        window.scrollTo({ top: y, behavior: 'smooth' });
+                        history.pushState(null, null, '#' + targetId);
+                    }
+                });
+            });
+        }
+
+
+        renderToolbar() {
+            const rootWrapper = document.createElement('div');
+            rootWrapper.className = 'arixpf-root';
+
+
+            const toolbar = document.createElement('div');
+            toolbar.id = 'arixpf-toolbar';
+           
+            toolbar.innerHTML = `
+                <div class="arixpf-toolbar-badge arixpf-doc-mode-badge">
+                    <span style="display:inline-block; width:8px; height:8px; background:#3b82f6; border-radius:50%; margin-right:6px; box-shadow: 0 0 8px #3b82f6;"></span>
+                    DOC MODE
+                </div>
+                <div class="arixpf-toolbar-inner">
+                    <button id="arixpf-btn-docmode" aria-label="Dokumentmodus umschalten (d)" title="Dokumentmodus (d)" aria-pressed="${this.state.docModeActive}">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        <span class="arixpf-label">Doc Mode</span>
+                    </button>
+                    <button id="arixpf-btn-theme" aria-label="Layout umschalten (t)" title="Layout-Theme wechseln (t)" aria-pressed="${this.state.theme === 'academic'}">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                    </button>
+                    <div class="arixpf-zoom-controls">
+                        <button id="arixpf-btn-zoom-out" aria-label="Herauszoomen (-)" title="Rauszoomen (-)">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path></svg>
+                        </button>
+                        <span id="arixpf-zoom-level" aria-live="polite">${this.state.zoomLevel}%</span>
+                        <button id="arixpf-btn-zoom-in" aria-label="Hineinzoomen (+)" title="Reinzoomen (+)">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        </button>
+                    </div>
+                    <button id="arixpf-btn-fullscreen" aria-label="Vollbildmodus (f)" title="Vollbild (f)">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    </button>
+                    <button id="arixpf-btn-print" aria-label="Drucken / PDF (p)" title="Drucken / PDF Export (p)">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    </button>
+                </div>
+                <div class="arixpf-toolbar-badge arixpf-page-indicator-badge" id="arixpf-page-indicator">
+                    Seite 1 / 1
+                </div>
+            `;
+           
+            rootWrapper.appendChild(toolbar);
+            document.body.appendChild(rootWrapper);
+        }
+
+
+        updateButtonState(buttonId, isActive) {
+            const btn = document.getElementById(buttonId);
+            if (btn) {
+                if (isActive) {
+                    btn.classList.add('active');
+                    btn.setAttribute('aria-pressed', 'true');
+                } else {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-pressed', 'false');
+                }
+            }
+        }
+
+
+        bindEvents() {
+            document.getElementById('arixpf-btn-docmode').addEventListener('click', () => this.toggleDocMode());
+            document.getElementById('arixpf-btn-theme').addEventListener('click', () => this.toggleTheme());
+            document.getElementById('arixpf-btn-zoom-in').addEventListener('click', () => this.changeZoom(10));
+            document.getElementById('arixpf-btn-zoom-out').addEventListener('click', () => this.changeZoom(-10));
+            document.getElementById('arixpf-btn-fullscreen').addEventListener('click', () => this.toggleFullscreen());
+            document.getElementById('arixpf-btn-print').addEventListener('click', () => this.triggerPrint());
+        }
+
+
+        toggleDocMode() {
+            this.state.docModeActive = !this.state.docModeActive;
+            document.body.classList.toggle('arixpf-doc-mode-active', this.state.docModeActive);
+            this.updateButtonState('arixpf-btn-docmode', this.state.docModeActive);
+
+
+            localStorage.setItem('arixpf-docmode-active', this.state.docModeActive);
+
+
+            if (!this.state.docModeActive) {
+                this.state.zoomLevel = 100;
+                this.updateZoomDisplay();
+            } else {
+                this.updatePageIndicator();
+            }
+        }
+
+
+        toggleTheme() {
+            if (this.state.theme === 'standard') {
+                this.state.theme = 'academic';
+                document.body.classList.add('arixpf-theme-academic');
+                this.updateButtonState('arixpf-btn-theme', true);
+            } else {
+                this.state.theme = 'standard';
+                document.body.classList.remove('arixpf-theme-academic');
+                this.updateButtonState('arixpf-btn-theme', false);
+            }
+            localStorage.setItem('arixpf-theme', this.state.theme);
+           
+            if (!this.state.docModeActive) this.toggleDocMode();
+           
+            setTimeout(() => this.updatePageIndicator(), 100);
+        }
+
+
+        changeZoom(amount) {
+            if (!this.state.docModeActive) this.toggleDocMode();
+            this.state.zoomLevel = Math.max(50, Math.min(200, this.state.zoomLevel + amount));
+            this.updateZoomDisplay();
+        }
+
+
+        updateZoomDisplay() {
+            document.getElementById('arixpf-zoom-level').innerText = `${this.state.zoomLevel}%`;
+            localStorage.setItem('arixpf-zoom-level', this.state.zoomLevel);
+
+
+            if (this.contentArea) {
+                clearTimeout(this.zoomTimer);
+                this.zoomTimer = setTimeout(() => {
+                    this.contentArea.style.transform = `scale(${this.state.zoomLevel / 100})`;
+                    this.contentArea.style.transformOrigin = 'top center';
+                    setTimeout(() => this.updatePageIndicator(), 150);
+                }, 30);
+            }
+        }
+
+
+        toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.warn(`AriXport: Fullscreen konnte nicht aktiviert werden: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+
+        triggerPrint() {
+            if (!this.contentArea) return;
+           
+            const wasDocModeOff = !this.state.docModeActive;
+            if (wasDocModeOff) this.toggleDocMode();
+
+
+            const oldTransform = this.contentArea.style.transform;
+            const oldTransition = this.contentArea.style.transition;
+           
+            this.contentArea.style.transform = 'none';
+            this.contentArea.style.transition = 'none';
+           
+            void this.contentArea.offsetHeight;
+           
+            window.onafterprint = () => {
+                this.contentArea.style.transform = oldTransform;
+                this.contentArea.style.transition = oldTransition;
+                window.onafterprint = null;
+            };
+
+
+            setTimeout(() => window.print(), 250);
+        }
+    }
+
+
+    new ArixpfFlow();
+
+
+})();
+</script>
